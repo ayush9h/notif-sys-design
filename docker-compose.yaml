@@ -1,0 +1,43 @@
+services:
+  # Server Instances
+  api-1:
+    build: .
+    container_name: api-1
+    ports:
+      - "8001:8000"
+    environment:
+      INSTANCE_ID: api-1
+    restart: unless-stopped
+
+  api-2:
+    build: .
+    container_name: api-2
+    ports:
+      - "8002:8000"
+    environment:
+      INSTANCE_ID: api-2
+    restart: unless-stopped
+
+  api-3:
+    build: .
+    container_name: api-3
+    ports:
+      - "8003:8000"
+    environment:
+      INSTANCE_ID: api-3
+    restart: unless-stopped
+
+
+  # Nginx
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+
+    container_name: nginx-lb
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-1
+      - api-2
+      - api-3

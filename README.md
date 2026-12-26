@@ -1,2 +1,1 @@
-# notif-sys-design
-System design for scalable notification system
+# 1. - Spin up services on multiple ports
