@@ -5,4 +5,5 @@ class UserRoutes(HttpUser):
     @task
     def check_route(self):
         self.client.get("/")
-        self.client.get("/info")
+        self.client.post("/sign_up")
+        self.client.post("/subscribe")

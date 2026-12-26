@@ -2,6 +2,7 @@ import os
 import socket
 
 from fastapi import FastAPI
+from starlette.status import HTTP_200_OK
 
 app = FastAPI(
     title="Notification Service",
@@ -26,11 +27,19 @@ async def health():
     return {"status": "healthy", "instance": INSTANCE_ID}
 
 
-@app.get("/info")
-async def info():
+@app.post("/sign_up")
+async def sign_up():
     return {
-        "service": "FastAPI",
-        "instance": INSTANCE_ID,
-        "hostname": socket.gethostname(),
-        "port": 8000,
+        "status": HTTP_200_OK,
+        "message": "Signup successful",
+        "notif_event": "user.signup",
+    }
+
+
+@app.post("/subscribe")
+async def subscribe():
+    return {
+        "status": HTTP_200_OK,
+        "message": "Subscribe successful",
+        "notif_event": "user.subscribe",
     }
