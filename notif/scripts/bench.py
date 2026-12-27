@@ -120,7 +120,7 @@ Latest automated Locust benchmark.
 
 | Parameter | Value |
 |---|---:|
-| Endpoint | `POST /sign_up` |
+| Endpoints | `POST /v1/user/signup`, `POST /v1/user/subscribe` |
 | Target | `{args.host}` |
 | Concurrent users | {args.users} |
 | Spawn rate | {args.spawn_rate} users/sec |
@@ -187,7 +187,7 @@ def main() -> None:
     parser.add_argument("--users", type=int, default=100)
     parser.add_argument("--spawn-rate", type=float, default=10)
     parser.add_argument("--run-time", default="5m")
-    parser.add_argument("--locustfile", default="tests/locustfile.py")
+    parser.add_argument("--locustfile", default="scripts/locustfile.py")
 
     args = parser.parse_args()
 

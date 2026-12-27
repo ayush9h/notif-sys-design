@@ -6,5 +6,11 @@ class UserRoutes(FastHttpUser):
 
     @task
     def check_route(self):
-        self.client.post("/sign_up")
-        # self.client.post("/subscribe")
+        self.client.post(
+            "/v1/user/signup",
+            json={"user_id": "dummy-1234", "email": "test@example.com"},
+        )
+        self.client.post(
+            "/v1/user/subscribe",
+            json={"user_id": "dummy-1234", "phone": "+91 999999999"},
+        )

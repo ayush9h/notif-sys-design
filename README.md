@@ -5,12 +5,11 @@ An ongoing project to explore how notification services handle concurrent reques
 ## Tech Stack
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+
   <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
   <img src="https://img.shields.io/badge/NGINX-009639?style=for-the-badge&logo=nginx&logoColor=white" />
   <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
   <img src="https://img.shields.io/badge/RabbitMQ-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white" />
-  <img src="https://img.shields.io/badge/Dramatiq-333333?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Locust-00A86B?style=for-the-badge&logo=locust&logoColor=white" />
 </p>
 
@@ -72,13 +71,17 @@ docker compose up -d --build
 Signup notification:
 
 ```bash
-curl -X POST http://localhost:8080/sign_up
+curl -X POST http://localhost:8080/v1/user/signup \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id": "dummy-1234", "email": "test@example.com"}'
 ```
 
 Subscription notification:
 
 ```bash
-curl -X POST http://localhost:8080/subscribe
+curl -X POST http://localhost:8080/v1/user/subscribe \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id": "dummy-1234", "phone": "+91 999999999"}'
 ```
 
 ## Load Testing
@@ -101,32 +104,32 @@ The initial experiments focus on:
 
 Latest automated Locust benchmark.
 
-**Last run:** 2026-12-27 11:51 UTC
+**Last run:** 2026-12-27 16:22 UTC
 
 ### Test configuration
 
 | Parameter | Value |
 |---|---:|
-| Endpoint | `POST /sign_up` |
+| Endpoints | `POST /v1/user/signup`, `POST /v1/user/subscribe` |
 | Target | `http://localhost:8080` |
-| Concurrent users | 350 |
-| Spawn rate | 10.0 users/sec |
+| Concurrent users | 100 |
+| Spawn rate | 10 users/sec |
 | Duration | 5m |
 
 ### Results
 
 | Metric | Result |
 |---|---:|
-| Total requests | 96,757 |
+| Total requests | 57,727 |
 | Failed requests | 0 |
 | Failure rate | 0.00% |
-| Requests/sec | 322.29 |
-| Average latency | 16.39 ms |
-| Median latency | 13.00 ms |
-| P50 latency | 13.00 ms |
-| P95 latency | 36.00 ms |
-| P99 latency | 61.00 ms |
-| Maximum latency | 491.79 ms |
+| Requests/sec | 192.61 |
+| Average latency | 9.90 ms |
+| Median latency | 9.00 ms |
+| P50 latency | 9.00 ms |
+| P95 latency | 20.00 ms |
+| P99 latency | 26.00 ms |
+| Maximum latency | 76.39 ms |
 
 ### Performance graphs
 
