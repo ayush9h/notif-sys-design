@@ -61,101 +61,126 @@ def save_graph(
     plt.close()
 
 
-def generate_graphs(prefix: Path) -> None:
+def generate_graphs(prefix: Path, users: int) -> dict[str, str]:
     history_file = Path(f"{prefix}_stats_history.csv")
     rows = read_csv(history_file)
 
     if not rows:
-        raise RuntimeError("Locust history CSV is empty.")
+        raise RuntimeError(f"Locust history CSV is empty for {users} users.")
 
-    timestamps = list(range(len(rows)))
+    timestamps = [number(row.get("Timestamp"), i) for i, row in enumerate(rows)]
 
     response_times = [number(row.get("95%")) for row in rows]
     requests_per_second = [number(row.get("Requests/s")) for row in rows]
     failures_per_second = [number(row.get("Failures/s")) for row in rows]
 
+    graphs = {
+        "response": f"response-time-{users}-users.png",
+        "throughput": f"requests-per-second-{users}-users.png",
+        "failures": f"failures-{users}-users.png",
+    }
+
     save_graph(
         timestamps,
         response_times,
-        "P95 Response Time",
-        "Time (samples)",
+        f"P95 Response Time ({users} Users)",
+        "Timestamp",
         "Response time (ms)",
-        BENCHMARK_DIR / "response-time.png",
+        BENCHMARK_DIR / graphs["response"],
     )
 
     save_graph(
         timestamps,
         requests_per_second,
-        "Requests Per Second",
-        "Time (samples)",
+        f"Requests Per Second ({users} Users)",
+        "Timestamp",
         "Requests/sec",
-        BENCHMARK_DIR / "requests-per-second.png",
+        BENCHMARK_DIR / graphs["throughput"],
     )
 
     save_graph(
         timestamps,
         failures_per_second,
-        "Failures Per Second",
-        "Time (samples)",
+        f"Failures Per Second ({users} Users)",
+        "Timestamp",
         "Failures/sec",
-        BENCHMARK_DIR / "failures.png",
+        BENCHMARK_DIR / graphs["failures"],
     )
 
+    return graphs
 
-def update_readme(metrics: dict, args: argparse.Namespace) -> None:
+
+def update_readme(results: list[dict], args: argparse.Namespace) -> None:
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
-    total = number(metrics.get("Request Count"))
-    failures = number(metrics.get("Failure Count"))
-    failure_rate = (failures / total * 100) if total else 0
+    table_rows = []
+
+    for result in results:
+        metrics = result["metrics"]
+
+        total = number(metrics.get("Request Count"))
+        failures = number(metrics.get("Failure Count"))
+        failure_rate = failures / total * 100 if total else 0
+
+        table_rows.append(
+            f"| {result['users']} | "
+            f"{int(total):,} | "
+            f"{int(failures):,} | "
+            f"{failure_rate:.2f}% | "
+            f"{number(metrics.get('Requests/s')):.2f} | "
+            f"{number(metrics.get('Average Response Time')):.2f} ms | "
+            f"{number(metrics.get('50%')):.2f} ms | "
+            f"{number(metrics.get('95%')):.2f} ms | "
+            f"{number(metrics.get('99%')):.2f} ms |"
+        )
+
+    graph_sections = []
+
+    for result in results:
+        users = result["users"]
+        graphs = result["graphs"]
+
+        graph_sections.append(
+            f"""
+### {users} Concurrent Users
+
+| Performance Metric | Graph |
+|---|---|
+| P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/{graphs["response"]}) |
+| Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/{graphs["throughput"]}) |
+| Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/{graphs["failures"]}) |
+"""
+        )
 
     content = f"""
 ## Performance & Load Testing
 
-Latest automated Locust benchmark.
+Automated load testing using [Locust](https://locust.io/).
 
-**Last run:** {timestamp}
+**Last benchmark:** {timestamp}
 
-### Test configuration
+### Test Configuration
 
 | Parameter | Value |
 |---|---:|
-| Endpoints | `POST /v1/user/signup`, `POST /v1/user/subscribe` |
+| Endpoints | `POST /v1/signup`, `POST /v1/subscribe` |
 | Target | `{args.host}` |
-| Concurrent users | {args.users} |
+| Concurrent users | {", ".join(map(str, args.users))} |
 | Spawn rate | {args.spawn_rate} users/sec |
-| Duration | {args.run_time} |
+| Duration per test | {args.run_time} |
+| Load testing tool | Locust |
 
-### Results
+### Performance Comparison
 
-| Metric | Result |
-|---|---:|
-| Total requests | {int(total):,} |
-| Failed requests | {int(failures):,} |
-| Failure rate | {failure_rate:.2f}% |
-| Requests/sec | {number(metrics.get("Requests/s")):.2f} |
-| Average latency | {number(metrics.get("Average Response Time")):.2f} ms |
-| Median latency | {number(metrics.get("Median Response Time")):.2f} ms |
-| P50 latency | {number(metrics.get("50%")):.2f} ms |
-| P95 latency | {number(metrics.get("95%")):.2f} ms |
-| P99 latency | {number(metrics.get("99%")):.2f} ms |
-| Maximum latency | {number(metrics.get("Max Response Time")):.2f} ms |
+| Users | Requests | Failures | Failure Rate | Req/sec | Avg Latency | P50 | P95 | P99 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+{chr(10).join(table_rows)}
 
-### Performance graphs
+### Performance Graphs
 
-**P95 Response Time**
+{"".join(graph_sections)}
 
-![Response time](notif/docs/benchmarks/response-time.png)
-
-**Requests Per Second**
-
-![Requests per second](notif/docs/benchmarks/requests-per-second.png)
-
-**Failures Per Second**
-
-![Failures per second](notif/docs/benchmarks/failures.png)
-
-*Results depend on the machine, network, infrastructure and workload. They represent this specific test run.*
+*These benchmarks are measurements of a specific environment and should not be treated as universal performance guarantees.*
 """.strip()
 
     readme = README.read_text(encoding="utf-8")
@@ -163,6 +188,7 @@ Latest automated Locust benchmark.
     if START_MARKER in readme and END_MARKER in readme:
         before, remainder = readme.split(START_MARKER, 1)
         _, after = remainder.split(END_MARKER, 1)
+
         readme = before + START_MARKER + "\n\n" + content + "\n\n" + END_MARKER + after
     else:
         readme = (
@@ -178,13 +204,18 @@ Latest automated Locust benchmark.
 
     README.write_text(readme, encoding="utf-8")
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run Locust and automatically publish benchmark results."
     )
     parser.add_argument("--host", default="http://localhost:8080")
-    parser.add_argument("--users", type=int, default=100)
+    parser.add_argument(
+        "--users",
+        nargs="+",
+        type=int,
+        default=[250],
+        help="Concurrent user levels to benchmark.",
+    )
     parser.add_argument("--spawn-rate", type=float, default=10)
     parser.add_argument("--run-time", default="5m")
     parser.add_argument("--locustfile", default="scripts/locustfile.py")
@@ -196,42 +227,57 @@ def main() -> None:
 
     BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
 
-    command = [
-        sys.executable,
-        "-m",
-        "locust",
-        "-f",
-        str(ROOT / args.locustfile),
-        "--host",
-        args.host,
-        "--headless",
-        # Failed requests are a result to report, not a reason to discard the run.
-        "--exit-code-on-error",
-        "0",
-        "-u",
-        str(args.users),
-        "-r",
-        str(args.spawn_rate),
-        "-t",
-        args.run_time,
-    ]
+    results = []
 
-    print("Starting Locust benchmark...")
-
-    # Locust's CSVs are only needed to build the graphs and README.
     with tempfile.TemporaryDirectory() as tmp:
-        prefix = Path(tmp) / "sign-up"
-        subprocess.run([*command, "--csv", str(prefix)], cwd=ROOT, check=True)
+        for users in args.users:
+            print(f"\nStarting benchmark with {users} concurrent users...")
 
-        metrics = find_aggregate(read_csv(Path(f"{prefix}_stats.csv")))
+            prefix = Path(tmp) / f"benchmark-{users}"
 
-        print("Generating graphs...")
-        generate_graphs(prefix)
+            command = [
+                sys.executable,
+                "-m",
+                "locust",
+                "-f",
+                str(ROOT / args.locustfile),
+                "--host",
+                args.host,
+                "--headless",
+                "--exit-code-on-error",
+                "0",
+                "-u",
+                str(users),
+                "-r",
+                str(args.spawn_rate),
+                "-t",
+                args.run_time,
+            ]
 
-    print("Updating README...")
-    update_readme(metrics, args)
+            subprocess.run(
+                [*command, "--csv", str(prefix)],
+                cwd=ROOT,
+                check=True,
+            )
 
-    print("Benchmark completed successfully.")
+            metrics = find_aggregate(read_csv(Path(f"{prefix}_stats.csv")))
+
+            print(f"Generating graphs for {users} users...")
+
+            graphs = generate_graphs(prefix, users)
+
+            results.append(
+                {
+                    "users": users,
+                    "metrics": metrics,
+                    "graphs": graphs,
+                }
+            )
+
+    print("\nUpdating README...")
+    update_readme(results, args)
+
+    print("All benchmarks completed successfully.")
     print(f"README: {README}")
     print(f"Graphs: {BENCHMARK_DIR}")
 

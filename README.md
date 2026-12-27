@@ -1,10 +1,8 @@
-# Notification System
+<h2 align="center">Notification System</h2>
 
-An ongoing project to explore how notification services handle concurrent requests and asynchronous workloads using **FastAPI, NGINX, Docker, RabbitMQ, Dramatiq, and Locust**.
-
-## Tech Stack
-
-<p align="left">
+<p align="center">An ongoing project to explore how notification services handle concurrent requests and asynchronous workloads.
+</p>
+<p align="center">
 
   <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
   <img src="https://img.shields.io/badge/NGINX-009639?style=for-the-badge&logo=nginx&logoColor=white" />
@@ -13,7 +11,7 @@ An ongoing project to explore how notification services handle concurrent reques
   <img src="https://img.shields.io/badge/Locust-00A86B?style=for-the-badge&logo=locust&logoColor=white" />
 </p>
 
-## Architecture
+### Architecture
 
 The system currently uses three independent FastAPI instances behind an NGINX load balancer. RabbitMQ handles asynchronous notification events, while Dramatiq workers consume and process queued tasks.
 
@@ -29,31 +27,7 @@ The system currently uses three independent FastAPI instances behind an NGINX lo
 6. Dramatiq workers consume messages and process notification tasks asynchronously.
 7. The API returns an HTTP `202 Accepted` response without waiting for notification processing to finish.
 
-## Infrastructure
 
-| Component | Description | Port |
-|---|---|---|
-| NGINX | Reverse proxy and load balancer | 8080 |
-| API Instance 1 | FastAPI server | 8001 |
-| API Instance 2 | FastAPI server | 8002 |
-| API Instance 3 | FastAPI server | 8003 |
-| RabbitMQ | Message broker | 5672 |
-| Dramatiq Worker | Background task processing | Internal |
-
-All three API containers listen internally on port `8000`.
-
-## Asynchronous Notification Processing
-
-Notification events are routed to separate RabbitMQ queues based on delivery channel.
-
-| Queue | Example events | Consumer |
-|---|---|---|
-| `email` | User signup, welcome email | Dramatiq |
-| `sms` | Subscription alerts, OTP | Dramatiq |
-
-Dramatiq workers process these messages independently of the FastAPI request lifecycle.
-
-## Running the Project
 
 ### Prerequisites
 
@@ -84,7 +58,7 @@ curl -X POST http://localhost:8080/v1/user/subscribe \
   -d '{"user_id": "dummy-1234", "phone": "+91 999999999"}'
 ```
 
-## Load Testing
+### Load Testing
 
 Locust is used to simulate concurrent users and evaluate how the API infrastructure handles incoming requests.
 
@@ -100,51 +74,41 @@ The initial experiments focus on:
 
 <!-- BENCHMARK-RESULTS:START -->
 
-## Performance & Load Testing
+### Performance & Load Testing
 
-Latest automated Locust benchmark.
+Automated load testing using [Locust](https://locust.io/).
 
-**Last run:** 2026-12-27 16:22 UTC
+**Last benchmark:** 2026-12-27 17:01 UTC
 
-### Test configuration
+### Test Configuration
 
 | Parameter | Value |
 |---|---:|
-| Endpoints | `POST /v1/user/signup`, `POST /v1/user/subscribe` |
+| Endpoints | `POST /v1/signup`, `POST /v1/subscribe` |
 | Target | `http://localhost:8080` |
-| Concurrent users | 100 |
+| Concurrent users | 250 |
 | Spawn rate | 10 users/sec |
-| Duration | 5m |
+| Duration per test | 5m |
+| Load testing tool | Locust |
 
-### Results
+### Performance Comparison
 
-| Metric | Result |
-|---|---:|
-| Total requests | 57,727 |
-| Failed requests | 0 |
-| Failure rate | 0.00% |
-| Requests/sec | 192.61 |
-| Average latency | 9.90 ms |
-| Median latency | 9.00 ms |
-| P50 latency | 9.00 ms |
-| P95 latency | 20.00 ms |
-| P99 latency | 26.00 ms |
-| Maximum latency | 76.39 ms |
+| Users | Requests | Failures | Failure Rate | Req/sec | Avg Latency | P50 | P95 | P99 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 250 | 129,040 | 0 | 0.00% | 430.66 | 43.82 ms | 39.00 ms | 100.00 ms | 140.00 ms |
 
-### Performance graphs
+### Performance Graphs
 
-**P95 Response Time**
 
-![Response time](notif/docs/benchmarks/response-time.png)
+### 250 Concurrent Users
 
-**Requests Per Second**
+| Performance Metric | Graph |
+|---|---|
+| P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/response-time-250-users.png) |
+| Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/requests-per-second-250-users.png) |
+| Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/failures-250-users.png) |
 
-![Requests per second](notif/docs/benchmarks/requests-per-second.png)
 
-**Failures Per Second**
-
-![Failures per second](notif/docs/benchmarks/failures.png)
-
-*Results depend on the machine, network, infrastructure and workload. They represent this specific test run.*
+*These benchmarks are measurements of a specific environment and should not be treated as universal performance guarantees.*
 
 <!-- BENCHMARK-RESULTS:END -->
