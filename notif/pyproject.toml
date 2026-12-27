@@ -2,7 +2,6 @@
 name = "notif"
 version = "0.1.0"
 description = "Add your description here"
-readme = "README.md"
 authors = [
     { name = "Ayush Kumar", email = "ayush.kumar.21cse@bmu.edu.in" }
 ]

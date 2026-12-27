@@ -4,6 +4,7 @@ import argparse
 import csv
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -13,8 +14,8 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
-ROOT = Path(__file__).resolve().parents[2]
-README = ROOT / "README.md"
+ROOT = Path(__file__).resolve().parents[1]
+README = ROOT.parent / "README.md"
 BENCHMARK_DIR = ROOT / "docs" / "benchmarks"
 
 START_MARKER = "<!-- BENCHMARK-RESULTS:START -->"
@@ -144,23 +145,20 @@ Latest automated Locust benchmark.
 
 **P95 Response Time**
 
-![Response time](docs/benchmarks/response-time.png)
+![Response time](notif/docs/benchmarks/response-time.png)
 
 **Requests Per Second**
 
-![Requests per second](docs/benchmarks/requests-per-second.png)
+![Requests per second](notif/docs/benchmarks/requests-per-second.png)
 
 **Failures Per Second**
 
-![Failures per second](docs/benchmarks/failures.png)
+![Failures per second](notif/docs/benchmarks/failures.png)
 
 *Results depend on the machine, network, infrastructure and workload. They represent this specific test run.*
 """.strip()
 
-    if README.exists():
-        readme = README.read_text(encoding="utf-8")
-    else:
-        readme = "# Notification Service\n"
+    readme = README.read_text(encoding="utf-8")
 
     if START_MARKER in readme and END_MARKER in readme:
         before, remainder = readme.split(START_MARKER, 1)
@@ -193,9 +191,10 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
+    if not README.exists():
+        parser.error(f"README not found: {README}")
 
-    prefix = BENCHMARK_DIR / "sign-up"
+    BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
 
     command = [
         sys.executable,
@@ -215,22 +214,19 @@ def main() -> None:
         str(args.spawn_rate),
         "-t",
         args.run_time,
-        "--csv",
-        str(prefix),
-        "--html",
-        str(BENCHMARK_DIR / "locust-report.html"),
     ]
 
     print("Starting Locust benchmark...")
 
-    subprocess.run(command, cwd=ROOT, check=True)
+    # Locust's CSVs are only needed to build the graphs and README.
+    with tempfile.TemporaryDirectory() as tmp:
+        prefix = Path(tmp) / "sign-up"
+        subprocess.run([*command, "--csv", str(prefix)], cwd=ROOT, check=True)
 
-    stats_file = Path(f"{prefix}_stats.csv")
-    stats = read_csv(stats_file)
-    metrics = find_aggregate(stats)
+        metrics = find_aggregate(read_csv(Path(f"{prefix}_stats.csv")))
 
-    print("Generating graphs...")
-    generate_graphs(prefix)
+        print("Generating graphs...")
+        generate_graphs(prefix)
 
     print("Updating README...")
     update_readme(metrics, args)
