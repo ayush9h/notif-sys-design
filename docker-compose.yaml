@@ -75,10 +75,12 @@ services:
       - --queues
       - email
       - sms
+      - dead_letters
       - --processes
       - "2"
       - --threads
       - "4"
     environment:
       RABBIT_URL:  amqp://guest:guest1234@rabbitmq:5672
+      dramatiq_dead_message_ttl: "604800000"
     restart: unless-stopped
