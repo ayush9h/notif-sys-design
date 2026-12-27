@@ -1,32 +1,43 @@
 services:
   # Server Instances
   api-1:
-    build: .
+    build:
+      context: ./notif
+      dockerfile: Dockerfile
     container_name: api-1
     ports:
       - "8001:8000"
     environment:
       INSTANCE_ID: api-1
+      RABBIT_URL: amqp://guest:guest1234@rabbitmq:5672
     restart: unless-stopped
 
   api-2:
-    build: .
+    build:
+      context: ./notif
+      dockerfile: Dockerfile
+
     container_name: api-2
     ports:
       - "8002:8000"
     environment:
       INSTANCE_ID: api-2
+      RABBIT_URL: amqp://guest:guest1234@rabbitmq:5672
+
     restart: unless-stopped
 
   api-3:
-    build: .
+    build:
+      context: ./notif
+      dockerfile: Dockerfile
+
     container_name: api-3
     ports:
       - "8003:8000"
     environment:
       INSTANCE_ID: api-3
+      RABBIT_URL: amqp://guest:guest1234@rabbitmq:5672
     restart: unless-stopped
-
 
   # Nginx
   nginx:
@@ -41,3 +52,33 @@ services:
       - api-1
       - api-2
       - api-3
+
+  # RabbitMQ
+  rabbitmq:
+    image: rabbitmq:4.4.2-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest1234
+    ports:
+      - "5672:5672"
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./notif
+      dockerfile: Dockerfile
+    container_name: dramatiq-worker
+    command:
+      - dramatiq
+      - notif.tasks
+      - --queues
+      - email
+      - sms
+      - --processes
+      - "2"
+      - --threads
+      - "4"
+    environment:
+      RABBIT_URL: amqp://app:app_password@rabbitmq:5672/
+    restart: unless-stopped

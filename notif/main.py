@@ -1,8 +1,11 @@
 import os
 import socket
+from uuid import uuid4
 
 from fastapi import FastAPI
 from starlette.status import HTTP_200_OK
+
+from notif.tasks import send_mail, send_sms
 
 app = FastAPI(
     title="Notification Service",
@@ -29,17 +32,34 @@ async def health():
 
 @app.post("/sign_up")
 async def sign_up():
+    # Send event  to RabbitMQ
+    event_id = str(uuid4())
+
+    _ = send_mail.send(
+        event_type="user.signup",
+        user_id="dummy-1234",
+        email="test@example.com",
+    )
+
     return {
         "status": HTTP_200_OK,
         "message": "Signup successful",
-        "notif_event": "user.signup",
+        "event_id": event_id
     }
 
 
 @app.post("/subscribe")
 async def subscribe():
+    # Send event to rabbitMQ
+    event_id = str(uuid4())
+
+    _ = send_sms.send(
+        event_type="user.subscribe",
+        user_id="dummy-1234",
+        phone="+91 999999999",
+    )
     return {
         "status": HTTP_200_OK,
         "message": "Subscribe successful",
-        "notif_event": "user.subscribe",
+        "event_id": event_id,
     }
