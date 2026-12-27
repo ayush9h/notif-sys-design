@@ -67,30 +67,6 @@ Dramatiq workers process these messages independently of the FastAPI request lif
 docker compose up -d --build
 ```
 
-### Check running containers
-
-```bash
-docker compose ps
-```
-
-### View API logs
-
-```bash
-docker compose logs -f api-1
-```
-
-### View Dramatiq worker logs
-
-```bash
-docker compose logs -f worker
-```
-
-### View RabbitMQ logs
-
-```bash
-docker compose logs -f rabbitmq
-```
-
 ### Test notification endpoints
 
 Signup notification:
@@ -116,3 +92,56 @@ The initial experiments focus on:
 - Response latency (P50, P95, P99).
 - Failure rates.
 - Load distribution across API instances.
+
+
+
+<!-- BENCHMARK-RESULTS:START -->
+
+## Performance & Load Testing
+
+Latest automated Locust benchmark.
+
+**Last run:** 2026-12-27 11:51 UTC
+
+### Test configuration
+
+| Parameter | Value |
+|---|---:|
+| Endpoint | `POST /sign_up` |
+| Target | `http://localhost:8080` |
+| Concurrent users | 350 |
+| Spawn rate | 10.0 users/sec |
+| Duration | 5m |
+
+### Results
+
+| Metric | Result |
+|---|---:|
+| Total requests | 96,757 |
+| Failed requests | 0 |
+| Failure rate | 0.00% |
+| Requests/sec | 322.29 |
+| Average latency | 16.39 ms |
+| Median latency | 13.00 ms |
+| P50 latency | 13.00 ms |
+| P95 latency | 36.00 ms |
+| P99 latency | 61.00 ms |
+| Maximum latency | 491.79 ms |
+
+### Performance graphs
+
+**P95 Response Time**
+
+![Response time](notif/docs/benchmarks/response-time.png)
+
+**Requests Per Second**
+
+![Requests per second](notif/docs/benchmarks/requests-per-second.png)
+
+**Failures Per Second**
+
+![Failures per second](notif/docs/benchmarks/failures.png)
+
+*Results depend on the machine, network, infrastructure and workload. They represent this specific test run.*
+
+<!-- BENCHMARK-RESULTS:END -->
