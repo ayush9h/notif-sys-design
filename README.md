@@ -1,4 +1,4 @@
-# Notification System | Load Balancing & Performance Testing
+# Notification System
 
 An ongoing project to explore how notification services can handle concurrent requests using **multiple FastAPI instances, NGINX load balancing, Docker, and Locust**.
 
@@ -16,7 +16,8 @@ An ongoing project to explore how notification services can handle concurrent re
 
 The current setup consists of three independent FastAPI server instances running in Docker containers, with NGINX acting as the reverse proxy and load balancer.
 
-![Notification System Architecture](https://github.com/user-attachments/assets/ef3ea817-6fb1-491f-b62e-0b255e33528a)
+![Notification System Architecture](https://github.com/user-attachments/assets/283c3808-daf3-4ed9-a3c5-98049deaae55)
+
 
 ### Request Flow
 
