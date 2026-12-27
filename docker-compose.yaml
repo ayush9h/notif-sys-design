@@ -55,13 +55,14 @@ services:
 
   # RabbitMQ
   rabbitmq:
-    image: rabbitmq:4.4.2-alpine
+    image: rabbitmq:4.4.2-management-alpine
     container_name: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest1234
     ports:
       - "5672:5672"
+      - "15672:15672"
     restart: unless-stopped
 
   worker:

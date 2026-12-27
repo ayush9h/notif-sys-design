@@ -1,5 +1,4 @@
 import logging
-import time
 
 import dramatiq
 
@@ -18,10 +17,8 @@ logger = logging.getLogger(__name__)
     on_retry_exhausted="record_failed_message",
 )
 def send_mail(event_type: str, user_id: str, email: str):
-    print(f"Proccessing email notification for:{email}")
-    # simulate the prcessing time
-    time.sleep(2)
-    print("Success")
+    logger.info("Proccessing email notification for=%s", email)
+    logger.info("Success")
 
 
 # send task to queue = email
@@ -34,10 +31,8 @@ def send_mail(event_type: str, user_id: str, email: str):
     on_retry_exhausted="record_failed_message",
 )
 def send_sms(event_type: str, user_id: str, phone: str):
-    print(f"Proccessing phone notification for:{phone}")
-    # simulate the prcessing time
-    time.sleep(2)
-    print("Success")
+    logger.info("Proccessing phone notification for=%s", phone)
+    logger.info("Success")
 
 
 # Dead letters
