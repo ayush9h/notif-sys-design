@@ -80,5 +80,5 @@ services:
       - --threads
       - "4"
     environment:
-      RABBIT_URL: amqp://app:app_password@rabbitmq:5672/
+      RABBIT_URL:  amqp://guest:guest1234@rabbitmq:5672
     restart: unless-stopped
