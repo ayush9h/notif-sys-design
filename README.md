@@ -15,7 +15,7 @@
 
 The system currently uses three independent FastAPI instances behind an NGINX load balancer. RabbitMQ handles asynchronous notification events, while Dramatiq workers consume and process queued tasks.
 
-![Notification System Architecture](https://github.com/user-attachments/assets/283c3808-daf3-4ed9-a3c5-98049deaae55)
+![Notification System Architecture](https://github.com/user-attachments/assets/0c3f0957-fa09-497c-9d37-594a4079ec65)
 
 ### Request Flow
 
