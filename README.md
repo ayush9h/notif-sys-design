@@ -74,11 +74,11 @@ The initial experiments focus on:
 
 <!-- BENCHMARK-RESULTS:START -->
 
-### Performance & Load Testing
+## Performance & Load Testing
 
 Automated load testing using [Locust](https://locust.io/).
 
-**Last benchmark:** 2026-12-27 17:01 UTC
+**Last benchmark:** 2026-12-27 17:16 UTC
 
 ### Test Configuration
 
@@ -86,7 +86,7 @@ Automated load testing using [Locust](https://locust.io/).
 |---|---:|
 | Endpoints | `POST /v1/signup`, `POST /v1/subscribe` |
 | Target | `http://localhost:8080` |
-| Concurrent users | 250 |
+| Concurrent users | 175 |
 | Spawn rate | 10 users/sec |
 | Duration per test | 5m |
 | Load testing tool | Locust |
@@ -95,20 +95,17 @@ Automated load testing using [Locust](https://locust.io/).
 
 | Users | Requests | Failures | Failure Rate | Req/sec | Avg Latency | P50 | P95 | P99 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 250 | 129,040 | 0 | 0.00% | 430.66 | 43.82 ms | 39.00 ms | 100.00 ms | 140.00 ms |
+| 175 | 99,374 | 0 | 0.00% | 331.92 | 11.91 ms | 11.00 ms | 22.00 ms | 30.00 ms |
 
 ### Performance Graphs
 
 
-### 250 Concurrent Users
+### 175 Concurrent Users
 
 | Performance Metric | Graph |
 |---|---|
-| P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/response-time-250-users.png) |
-| Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/requests-per-second-250-users.png) |
-| Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/failures-250-users.png) |
-
-
-*These benchmarks are measurements of a specific environment and should not be treated as universal performance guarantees.*
+| P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/response-time-175-users.png) |
+| Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/requests-per-second-175-users.png) |
+| Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/failures-175-users.png) |
 
 <!-- BENCHMARK-RESULTS:END -->

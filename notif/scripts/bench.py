@@ -213,7 +213,7 @@ def main() -> None:
         "--users",
         nargs="+",
         type=int,
-        default=[250],
+        default=[175],
         help="Concurrent user levels to benchmark.",
     )
     parser.add_argument("--spawn-rate", type=float, default=10)
