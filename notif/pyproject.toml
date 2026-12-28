@@ -11,6 +11,8 @@ dependencies = [
     "fastapi>=0.168.5",
     "locust>=2.48.0",
     "matplotlib>=3.11.2",
+    "psycopg[binary]>=3.3.11",
+    "sqlalchemy>=2.1.10",
     "tenacity>=9.2.1",
     "uvicorn[standard]>=0.58.0",
 ]
@@ -31,4 +33,9 @@ venvPath = "."
 venv = ".venv"
 executionEnvironments = [
     { root = "." }
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
 ]

@@ -22,9 +22,9 @@ The system currently uses three independent FastAPI instances behind an NGINX lo
 1. Client sends a notification request to the NGINX endpoint.
 2. NGINX receives incoming traffic on port `8080`.
 3. NGINX distributes requests across three FastAPI instances.
-4. FastAPI validates the request and publishes a notification task to RabbitMQ.
+4. FastAPI validates the request, saves the notification in PostgreSQL as `pending`, and publishes a task to RabbitMQ.
 5. RabbitMQ routes the task to the appropriate queue.
-6. Dramatiq workers consume messages and process notification tasks asynchronously.
+6. Dramatiq workers lock the notification's row, send it, and mark it `sent`. A duplicate message waits for the lock, then is skipped.
 7. The API returns an HTTP `202 Accepted` response without waiting for notification processing to finish.
 
 
@@ -58,6 +58,24 @@ curl -X POST http://localhost:8080/v1/user/subscribe \
   -d '{"user_id": "dummy-1234", "phone": "+91 999999999"}'
 ```
 
+A repeated request for the same event, user and recipient is accepted but sent only once.
+
+### Monitoring
+
+Connection pool, open connections, lock waits and notification counts (blocked on the public NGINX port):
+
+```bash
+curl http://localhost:8001/health/db
+```
+
+### Tests
+
+With the services running, from `notif/`:
+
+```bash
+uv run pytest tests
+```
+
 ### Load Testing
 
 Locust is used to simulate concurrent users and evaluate how the API infrastructure handles incoming requests.
@@ -78,7 +96,7 @@ The initial experiments focus on:
 
 Automated load testing using [Locust](https://locust.io/).
 
-**Last benchmark:** 2026-12-27 17:16 UTC
+**Last benchmark:** 2026-12-28 16:07 UTC
 
 ### Test Configuration
 
@@ -95,7 +113,7 @@ Automated load testing using [Locust](https://locust.io/).
 
 | Users | Requests | Failures | Failure Rate | Req/sec | Avg Latency | P50 | P95 | P99 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 175 | 99,374 | 0 | 0.00% | 331.92 | 11.91 ms | 11.00 ms | 22.00 ms | 30.00 ms |
+| 175 | 94,058 | 0 | 0.00% | 315.28 | 38.79 ms | 30.00 ms | 94.00 ms | 150.00 ms |
 
 ### Performance Graphs
 
@@ -107,5 +125,6 @@ Automated load testing using [Locust](https://locust.io/).
 | P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/response-time-175-users.png) |
 | Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/requests-per-second-175-users.png) |
 | Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/failures-175-users.png) |
+
 
 <!-- BENCHMARK-RESULTS:END -->

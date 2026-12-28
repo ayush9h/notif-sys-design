@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from locust import FastHttpUser, between, task
 
 
@@ -6,11 +8,13 @@ class UserRoutes(FastHttpUser):
 
     @task
     def check_route(self):
+
+        user_id = str(uuid4())
         self.client.post(
             "/v1/user/signup",
-            json={"user_id": "dummy-1234", "email": "test@example.com"},
+            json={"user_id": user_id, "email": "test@example.com"},
         )
         self.client.post(
             "/v1/user/subscribe",
-            json={"user_id": "dummy-1234", "phone": "+91 999999999"},
+            json={"user_id": user_id, "phone": "+91 999999999"},
         )
