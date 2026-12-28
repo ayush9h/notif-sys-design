@@ -53,7 +53,10 @@ class Notification(Base):
 
 
 def create_notification(
-    event_type: str, user_id: str, channel: str, recipient: str
+    event_type: str,
+    user_id: str,
+    channel: str,
+    recipient: str,
 ) -> str | None:
     """
     Saves the notification and returns its id, or None if it was already sent
@@ -77,7 +80,7 @@ def create_notification(
                 Notification.notification_id == notification_id
             )
         )
-s
+
     return None if status == "sent" else notification_id
 
 
@@ -92,8 +95,7 @@ def pool_stats() -> dict:
 def database_stats() -> dict:
     with engine.connect() as db:
         # application_name is the INSTANCE_ID, so this covers every API and worker
-        connections = db.execute(
-            text("""
+        connections = db.execute(text("""
                 SELECT application_name AS instance,
                        count(*) AS connections,
                        count(*) FILTER (WHERE state = 'active') AS active,
@@ -105,8 +107,7 @@ def database_stats() -> dict:
                 WHERE datname = current_database() AND pid <> pg_backend_pid()
                 GROUP BY application_name
                 ORDER BY application_name
-            """)
-        ).mappings()
+            """)).mappings()
 
         notifications = db.execute(
             select(Notification.status, func.count()).group_by(Notification.status)

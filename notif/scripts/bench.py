@@ -140,8 +140,7 @@ def update_readme(results: list[dict], args: argparse.Namespace) -> None:
         users = result["users"]
         graphs = result["graphs"]
 
-        graph_sections.append(
-            f"""
+        graph_sections.append(f"""
 ### {users} Concurrent Users
 
 | Performance Metric | Graph |
@@ -149,8 +148,7 @@ def update_readme(results: list[dict], args: argparse.Namespace) -> None:
 | P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/{graphs["response"]}) |
 | Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/{graphs["throughput"]}) |
 | Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/{graphs["failures"]}) |
-"""
-        )
+""")
 
     content = f"""
 ## Performance & Load Testing
@@ -203,6 +201,7 @@ Automated load testing using [Locust](https://locust.io/).
         )
 
     README.write_text(readme, encoding="utf-8")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(

@@ -3,28 +3,14 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 
 import dramatiq
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from notif.broker import rabbitmq_broker
 from notif.database import Notification, SessionLocal
+from notif.providers.email import send_email_provider
+from notif.providers.sms import send_sms_provider
 
 logger = logging.getLogger(__name__)
-
-
-def send_email_provider(
-    email: str,
-    event_type: str,
-    idempotency_key: str,
-):
-    logger.info("Email %s sent for=%s", event_type, email)
-
-
-def send_sms_provider(
-    phone: str,
-    event_type: str,
-    idempotency_key: str,
-):
-    logger.info("SMS %s sent for=%s", event_type, phone)
 
 
 def deliver_once(

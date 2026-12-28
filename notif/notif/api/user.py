@@ -3,10 +3,7 @@ import asyncio
 from dramatiq.errors import BrokerConnectionError
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from starlette.status import (
-    HTTP_202_ACCEPTED,
-    HTTP_503_SERVICE_UNAVAILABLE,
-)
+from starlette.status import HTTP_202_ACCEPTED, HTTP_503_SERVICE_UNAVAILABLE
 
 from notif.database import DATABASE_UNAVAILABLE, create_notification
 from notif.tasks import send_mail, send_sms
