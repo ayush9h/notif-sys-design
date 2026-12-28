@@ -17,6 +17,20 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT.parent / "README.md"
 BENCHMARK_DIR = ROOT / "docs" / "benchmarks"
+GRAPH = "benchmark.png"
+
+# Colour-blind-safe in this order
+COLORS = [
+    "#257de0",
+    "#f47230",
+    "#00b894",
+    "#f2a600",
+    "#ee7fac",
+    "#008a17",
+    "#6a4ce2",
+    "#ec4647",
+]
+plt.rcParams["axes.prop_cycle"] = plt.cycler(color=COLORS)
 
 START_MARKER = "<!-- BENCHMARK-RESULTS:START -->"
 END_MARKER = "<!-- BENCHMARK-RESULTS:END -->"
@@ -42,72 +56,40 @@ def find_aggregate(rows: list[dict]) -> dict:
     raise RuntimeError("Aggregated Locust statistics were not found.")
 
 
-def save_graph(
-    x: list[float],
-    y: list[float],
-    title: str,
-    x_label: str,
-    y_label: str,
-    output: Path,
-) -> None:
-    plt.figure(figsize=(10, 4.5))
-    plt.plot(x, y, linewidth=1.8)
-    plt.title(title)
-    plt.xlabel(x_label)
-    plt.ylabel(y_label)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(output, dpi=160)
-    plt.close()
+def save_graph(results: list[dict]) -> None:
+    panels = [
+        ("95%", "P95 response time (ms)"),
+        ("Requests/s", "Requests/sec"),
+        ("Failures/s", "Failures/sec"),
+    ]
+    figure, axes = plt.subplots(3, figsize=(10, 11), sharex=True)
 
+    for axis, (column, title) in zip(axes, panels):
+        for result in results:
+            history = result["history"]
+            # Runs happen one after another, so align them on time since their own start
+            start = number(history[0]["Timestamp"])
+            axis.plot(
+                [number(row["Timestamp"]) - start for row in history],
+                [number(row[column]) for row in history],
+                linewidth=2,
+                label=f"{result['users']} users",
+            )
+        axis.set_title(title, loc="left")
+        axis.set_ylim(bottom=0)
+        axis.grid(True, alpha=0.3)
+        axis.spines[["top", "right"]].set_visible(False)
 
-def generate_graphs(prefix: Path, users: int) -> dict[str, str]:
-    history_file = Path(f"{prefix}_stats_history.csv")
-    rows = read_csv(history_file)
-
-    if not rows:
-        raise RuntimeError(f"Locust history CSV is empty for {users} users.")
-
-    timestamps = [number(row.get("Timestamp"), i) for i, row in enumerate(rows)]
-
-    response_times = [number(row.get("95%")) for row in rows]
-    requests_per_second = [number(row.get("Requests/s")) for row in rows]
-    failures_per_second = [number(row.get("Failures/s")) for row in rows]
-
-    graphs = {
-        "response": f"response-time-{users}-users.png",
-        "throughput": f"requests-per-second-{users}-users.png",
-        "failures": f"failures-{users}-users.png",
-    }
-
-    save_graph(
-        timestamps,
-        response_times,
-        f"P95 Response Time ({users} Users)",
-        "Timestamp",
-        "Response time (ms)",
-        BENCHMARK_DIR / graphs["response"],
+    axes[-1].set_xlabel("Seconds since start of run")
+    figure.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="upper right",
+        ncols=len(results),
+        frameon=False,
     )
-
-    save_graph(
-        timestamps,
-        requests_per_second,
-        f"Requests Per Second ({users} Users)",
-        "Timestamp",
-        "Requests/sec",
-        BENCHMARK_DIR / graphs["throughput"],
-    )
-
-    save_graph(
-        timestamps,
-        failures_per_second,
-        f"Failures Per Second ({users} Users)",
-        "Timestamp",
-        "Failures/sec",
-        BENCHMARK_DIR / graphs["failures"],
-    )
-
-    return graphs
+    figure.tight_layout()
+    figure.savefig(BENCHMARK_DIR / GRAPH, dpi=160)
+    plt.close(figure)
 
 
 def update_readme(results: list[dict], args: argparse.Namespace) -> None:
@@ -134,22 +116,6 @@ def update_readme(results: list[dict], args: argparse.Namespace) -> None:
             f"{number(metrics.get('99%')):.2f} ms |"
         )
 
-    graph_sections = []
-
-    for result in results:
-        users = result["users"]
-        graphs = result["graphs"]
-
-        graph_sections.append(f"""
-### {users} Concurrent Users
-
-| Performance Metric | Graph |
-|---|---|
-| P95 Response Time | ![P95 Response Time](notif/docs/benchmarks/{graphs["response"]}) |
-| Requests Per Second | ![Requests Per Second](notif/docs/benchmarks/{graphs["throughput"]}) |
-| Failures Per Second | ![Failures Per Second](notif/docs/benchmarks/{graphs["failures"]}) |
-""")
-
     content = f"""
 ## Performance & Load Testing
 
@@ -174,9 +140,9 @@ Automated load testing using [Locust](https://locust.io/).
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 {chr(10).join(table_rows)}
 
-### Performance Graphs
+### Performance Graph
 
-{"".join(graph_sections)}
+![P95 response time, requests per second and failures per second for each user level](notif/docs/benchmarks/{GRAPH})
 
 *These benchmarks are measurements of a specific environment and should not be treated as universal performance guarantees.*
 """.strip()
@@ -212,7 +178,7 @@ def main() -> None:
         "--users",
         nargs="+",
         type=int,
-        default=[175],
+        default=[100, 175, 250],
         help="Concurrent user levels to benchmark.",
     )
     parser.add_argument("--spawn-rate", type=float, default=10)
@@ -261,24 +227,28 @@ def main() -> None:
 
             metrics = find_aggregate(read_csv(Path(f"{prefix}_stats.csv")))
 
-            print(f"Generating graphs for {users} users...")
+            history = read_csv(Path(f"{prefix}_stats_history.csv"))
 
-            graphs = generate_graphs(prefix, users)
+            if not history:
+                raise RuntimeError(f"Locust history CSV is empty for {users} users.")
 
             results.append(
                 {
                     "users": users,
                     "metrics": metrics,
-                    "graphs": graphs,
+                    "history": history,
                 }
             )
 
-    print("\nUpdating README...")
+    print("\nGenerating graph...")
+    save_graph(results)
+
+    print("Updating README...")
     update_readme(results, args)
 
     print("All benchmarks completed successfully.")
     print(f"README: {README}")
-    print(f"Graphs: {BENCHMARK_DIR}")
+    print(f"Graph: {BENCHMARK_DIR / GRAPH}")
 
 
 if __name__ == "__main__":
